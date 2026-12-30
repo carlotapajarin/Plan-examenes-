@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi ETSIT Study Hub</title>
+<meta name="claude:search" content="Panel de estudio personal en español para seguir asignaturas universitarias. Permite marcar temas y subapartados, guardar teoría en PDF e imágenes, repasar flashcards, hacer simulacros de examen con cronómetro y organizar un calendario mensual. Diseño claro en tonos lila con menú lateral. Study tracker, planner, exam simulator.">
+<style>
+/* Los colores y las fuentes NO están aquí: están en TEMA (en el script) y se cambian desde "Personalizar". */
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:var(--size)}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);display:grid;grid-template-columns:300px minmax(0,1fr);min-height:100vh}
+h1,h2,h3{font-family:var(--fontT)}
+button,input,select,textarea{font:inherit}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+/* Menú lateral */
+aside{background:var(--sideBg);color:var(--sideInk);border-right:1px solid var(--line);padding:32px 22px;height:100vh;position:sticky;top:0;overflow:auto}
+.logo{display:flex;gap:16px;align-items:center}
+.logo b{flex:none;width:58px;height:58px;border-radius:14px;background:var(--logoBg);color:var(--logoInk);display:grid;place-items:center;font-size:1.5rem;overflow:hidden}
+.logo p{color:var(--sideMut);font-size:.875rem}
+aside h3{font-size:.8125rem;letter-spacing:2px;color:var(--sideMut);margin:30px 0 10px}
+nav button{display:flex;gap:16px;width:100%;border:0;background:none;color:inherit;padding:14px 18px;border-radius:12px;cursor:pointer;text-align:left}
+nav button span{min-width:0;overflow-wrap:anywhere}
+nav button.on{background:var(--sideOn);color:var(--sideOnInk);box-shadow:inset 3px 0 var(--pri)}
+
+/* Zona principal */
+main{padding:28px 44px;max-width:1300px;width:100%}
+.hero{background:linear-gradient(110deg,var(--heroA),var(--heroB));color:var(--heroP);border-radius:24px;padding:34px 38px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.hero>div:first-child{flex:1 1 300px;min-width:0}
+h1{font-size:2.75rem;line-height:1.15;color:var(--heroT);overflow-wrap:anywhere}
+h2{font-size:1.375rem;margin-bottom:20px}
+.note{background:var(--noteBg);color:var(--noteInk);border-radius:14px;padding:18px 22px;margin:28px 0}
+.card,dialog{background:var(--card);color:var(--cardInk);border:1px solid var(--line);border-radius:20px;padding:24px 28px}
+.card h2,dialog h2{color:var(--cardT)}
+.mut{color:var(--cardMut);font-size:.9375rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.stats strong{display:block;font-size:2.375rem;margin:6px 0}
+.stats span{color:var(--cardMut);font-size:.9375rem}
+.two{display:grid;grid-template-columns:2fr 1.4fr;gap:28px;margin-top:28px}
+.row{display:grid;grid-template-columns:minmax(64px,170px) 1fr 52px;gap:16px;align-items:center;padding:13px 0;font-weight:700}
+.row span{overflow-wrap:anywhere}
+.bar{height:12px;border-radius:9px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px}
+.ring{width:240px;height:240px;border-radius:50%;margin:auto;display:grid;place-items:center}
+.ring div{width:204px;height:204px;border-radius:50%;background:var(--card);display:grid;place-content:center;text-align:center}
+.ring strong{font-size:2.75rem}
+/* Roscón pequeño de la cabecera de cada asignatura */
+.ring.peq{width:124px;height:124px;margin:0;flex:none}
+.ring.peq div{width:96px;height:96px;color:var(--cardInk);font-size:.75rem}
+.ring.peq strong{font-size:1.5rem;line-height:1.2}
+
+/* Botones y formularios */
+.btn{border:1px solid var(--line);background:var(--btn);color:var(--btnInk);border-radius:10px;padding:9px 16px;cursor:pointer;height:fit-content}
+.btn.ico{padding:7px 11px}
+.btn.main{background:var(--pri);border-color:var(--pri);color:var(--priInk)}
+.btn:disabled{opacity:.35;cursor:default}
+.field{padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--cardInk);flex:1;min-width:140px;width:100%}
+.form{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.form .field{width:auto}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--pri);vertical-align:-3px;flex:none}
+input[type=color]{width:46px;height:34px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;flex:none}
+/* Texto que se edita haciendo clic encima */
+.edit{border:1px solid transparent;border-bottom:1px dashed var(--line);border-radius:8px;background:none;color:inherit;padding:6px 8px;min-width:0;width:100%}
+.edit:hover,.edit:focus{border:1px solid var(--pri)}
+h1 .edit{display:block;resize:none;overflow:hidden;font:inherit;padding:0 8px;margin-left:-8px}
+
+/* Temas y subapartados */
+.item{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;padding:11px 0;border-bottom:1px solid var(--line)}
+.item label{white-space:nowrap}
+.name{flex:1 1 200px;display:flex;align-items:center;gap:8px;min-width:0}
+.acts{display:flex;gap:6px}
+.num{min-width:46px;text-align:right;font-weight:700}
+.tema .name .edit{font-weight:700}
+.subs{margin-left:22px;padding-left:18px;border-left:3px solid var(--soft)}
+.subs .form{margin:10px 0 16px}
+.cols{display:flex;flex-wrap:wrap;gap:10px}
+.cols>div{display:flex;gap:4px;align-items:center}
+.cols .field{min-width:110px;width:150px;flex:none}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;align-self:center;flex:none}
+
+/* Calendario */
+.calbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.calbar h2{margin:0;flex:1;min-width:180px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.dow{background:var(--calHead);color:var(--calHeadInk);text-align:center;padding:9px 0;font-weight:700;font-size:.875rem}
+.day{background:var(--calBg);color:var(--calInk);min-height:112px;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.day.out{background:var(--calOut)}
+.day.out .dn{opacity:.6}
+.day:hover,.day.over{box-shadow:inset 0 0 0 2px var(--pri)}
+.dn{border:0;background:none;color:inherit;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:.875rem;flex:none}
+.day.today .dn{background:var(--calToday);color:var(--calTodayInk);font-weight:700}
+.ev{border:0;border-radius:6px;padding:4px 7px;font-size:.8125rem;line-height:1.25;text-align:left;cursor:pointer;overflow-wrap:anywhere;width:100%}
+.ev.ok,.done{text-decoration:line-through;opacity:.6}
+
+#estado{font-size:.8125rem;color:var(--sideMut);margin-top:12px}
+#estado.mal{color:var(--mal);font-weight:700}
+.hojaPdf{display:block;margin:0 auto 12px;background:#fff}
+#zoom{position:fixed;right:18px;bottom:18px;display:flex;gap:8px;z-index:21}
+/* Pestañas y teoría */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px;margin-top:16px}
+.doc{border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px;align-content:start;min-width:0}
+.mini{height:130px;width:100%;border:0;border-radius:9px;background:var(--soft) center/cover no-repeat;color:var(--cardInk);font-weight:700;cursor:pointer}
+.doc .field{min-width:0;padding:7px 9px}
+
+/* Simuladores */
+.reloj{font-size:3rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;margin:10px 0}
+.nota{width:90px;flex:none;min-width:0}
+.ejr{display:grid;grid-template-columns:1fr 90px auto;gap:8px;margin-top:8px}
+.ejr .field{min-width:0;margin:0}
+#mini{display:block;width:100%;margin-top:18px;text-align:left}
+#mini[hidden]{display:none}
+#exam{position:fixed;inset:0;z-index:20;background:var(--bg);color:var(--ink);display:grid;grid-template-rows:auto minmax(0,1fr)}
+#exam[hidden]{display:none}
+#barra{background:var(--card);color:var(--cardInk);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;gap:8px 20px;align-items:center;flex-wrap:wrap}
+#barra .reloj{font-size:2.25rem;margin:0}
+#barra .info{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+#barra .form{margin:0}
+#barra.poco .reloj,.pasado{color:var(--mal);font-weight:700}
+#hoja{overflow:auto;text-align:center}
+#hoja iframe{display:block;width:100%;height:100%;border:0;background:#fff}
+#hoja img{display:block;max-width:100%;margin:0 auto 12px}
+#hoja p{padding:60px 20px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:30;background:var(--pri);color:var(--priInk);padding:14px 22px;border-radius:12px;font-weight:700;max-width:90vw}
+#toast:empty{display:none}
+
+/* Personalizar */
+.zonas{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px;margin-top:28px}
+.zonas h2{margin-bottom:10px}
+.zonas label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0}
+.textos{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px 20px}
+.textos label,dialog label{display:block;font-size:.9375rem}
+.textos .field,dialog .field{margin-top:4px}
+
+dialog{margin:auto;width:min(480px,calc(100vw - 28px));max-height:92vh;overflow:auto}
+dialog::backdrop{background:#0008}
+dialog .g{display:grid;gap:14px}
+dialog .g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+@media(max-width:1000px){.stats{grid-template-columns:1fr 1fr}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){
+  body{display:block}aside{position:static;height:auto}main{padding:18px}h1{font-size:2rem}
+  .hero{padding:24px 22px}.card{padding:18px 16px}.stats{gap:12px}.stats strong{font-size:1.75rem}
+  .subs{margin-left:0;padding-left:8px}
+  .day{min-height:62px;padding:3px}
+  .ev{font-size:0;height:9px;padding:0;flex:none} /* en el móvil: una barrita; el detalle está en la agenda de debajo */
+}
+</style>
+</head>
+<body>
+<aside>
+  <div class="logo" id="logo"></div>
+  <p id="estado" role="status" hidden></p>
+  <button class="btn" id="mini" hidden onclick="go('sim')"></button>
+  <h3 id="h1menu"></h3><nav id="menu"></nav>
+  <h3 id="h2menu"></h3><nav id="subs"></nav>
+</aside>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+<div id="exam" hidden><div id="barra"></div><div id="hoja"></div></div>
+<div id="toast" role="status"></div>
+<script>
+/* ============ 1. CONFIGURACIÓN: lo que puedes tocar a mano ============ */
+const KEY="study-hub-nuevo-v2", KEY_VIEJA="study-hub-nuevo-v1";
+const MENU=[["panel","▦"],["teo","▤"],["test","?"],["cards","◇"],["sim","∿"],["cal","□"],["err","↺"],["conf","✎"]];
+const PALETA=["#6b3fa0","#3b4cca","#1f8a8a","#8a3f8f","#4a55d0"];
+const CASILLAS=["Teoría","Ejercicios","Exámenes"];            // casillas de una asignatura nueva
+const TIPOS=["Tarea","Examen","Entrega","Clase","Repaso","Simulacro"];    // sugerencias del calendario
+const AVISOS=[5,10,30];                                       // minutos restantes en los que avisa el examen
+const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+
+// Colores originales de cada parte de la web
+const TEMA={bg:"#f5f4fd",ink:"#1f1b4d",line:"#e1def3",
+  sideBg:"#f5f4fd",sideInk:"#1f1b4d",sideMut:"#5d5a7a",sideOn:"#ffffff",sideOnInk:"#1f1b4d",logoBg:"#d9cdfa",logoInk:"#1f1b4d",
+  heroA:"#e2d9fb",heroB:"#ebeafd",heroT:"#1f1b4d",heroP:"#1f1b4d",
+  card:"#ffffff",cardT:"#1f1b4d",cardInk:"#1f1b4d",cardMut:"#5d5a7a",
+  btn:"#ffffff",btnInk:"#1f1b4d",pri:"#4c2f9e",soft:"#e9e5fb",noteBg:"#eeecfc",noteInk:"#5d5a7a",
+  calBg:"#ffffff",calInk:"#1f1b4d",calOut:"#f7f6fc",calHead:"#e9e5fb",calHeadInk:"#1f1b4d",calToday:"#4c2f9e",
+  font:"Segoe UI",fontT:"Segoe UI",size:16};
+const NOCHE={bg:"#14122b",ink:"#eceafa",line:"#3a3663",
+  sideBg:"#1b1838",sideInk:"#eceafa",sideMut:"#aaa5d0",sideOn:"#2d2958",sideOnInk:"#ffffff",logoBg:"#4c3f8f",logoInk:"#ffffff",
+  heroA:"#33296b",heroB:"#262350",heroT:"#ffffff",heroP:"#d9d5f5",
+  card:"#1f1c40",cardT:"#ffffff",cardInk:"#eceafa",cardMut:"#aaa5d0",
+  btn:"#2d2958",btnInk:"#eceafa",pri:"#a48cf5",soft:"#37326a",noteBg:"#262350",noteInk:"#c9c5e8",
+  calBg:"#1f1c40",calInk:"#eceafa",calOut:"#191634",calHead:"#2d2958",calHeadInk:"#eceafa",calToday:"#a48cf5"};
+// Qué color aparece en cada tarjeta de "Personalizar"
+const ZONAS=[
+  ["Página",[["bg","Fondo"],["ink","Texto"],["line","Bordes y líneas"]]],
+  ["Menú lateral",[["sideBg","Fondo"],["sideInk","Texto"],["sideMut","Títulos y subtítulo"],["sideOn","Fondo del activo"],["sideOnInk","Texto del activo"],["logoBg","Fondo del logo"],["logoInk","Letra del logo"]]],
+  ["Cabecera",[["heroT","Título"],["heroP","Subtítulo"],["heroA","Fondo, izquierda"],["heroB","Fondo, derecha"]]],
+  ["Tarjetas",[["cardT","Títulos"],["cardInk","Texto"],["cardMut","Texto secundario"],["card","Fondo"]]],
+  ["Botones y progreso",[["btnInk","Texto de botones"],["btn","Fondo de botones"],["pri","Color principal"],["soft","Fondo de las barras"]]],
+  ["Avisos",[["noteInk","Texto"],["noteBg","Fondo"]]],
+  ["Calendario",[["calInk","Números"],["calBg","Fondo de los días"],["calOut","Días de otro mes"],["calHeadInk","Texto de L, M, X…"],["calHead","Fondo de L, M, X…"],["calToday","Hoy"]]]];
+const FUENTES={"Segoe UI":'"Segoe UI",system-ui,sans-serif',"Arial":"Arial,Helvetica,sans-serif","Verdana":"Verdana,Geneva,sans-serif","Trebuchet":'"Trebuchet MS",sans-serif',"Georgia":"Georgia,serif","Times":'"Times New Roman",Times,serif',"Courier":'"Courier New",monospace',"Comic Sans":'"Comic Sans MS","Comic Sans",cursive'};
+// Textos: clave, para qué sirve, valor original
+const TEXTOS=[["logo","Letra del logo","E"],["name","Nombre de la web","Mi ETSIT"],["sub","Subtítulo de la web","Study Hub · Enero 2027"],["hMenu","Título del menú 1","ESTUDIO"],["hSubs","Título del menú 2","ASIGNATURAS"],
+  ["panel","Menú: panel","Panel"],["panelT","Panel: título","Tu progreso de enero"],["panelS","Panel: subtítulo","Añade tus asignaturas y marca lo que vayas completando."],
+  ["teo","Menú y título: teoría","Teoría"],["teoS","Teoría: subtítulo","Tus chuletas, esquemas y apuntes, separados por asignatura."],
+  ["test","Menú y título: test","Test y simulacros"],["testS","Test: subtítulo","Responde de memoria y comprueba."],
+  ["cards","Menú y título: flashcards","Flashcards"],["cardsS","Flashcards: subtítulo","Crea tarjetas y repásalas en la sección de test."],
+  ["sim","Menú y título: simuladores","Simuladores"],["simS","Simuladores: subtítulo","Haz exámenes con el tiempo real y mide tus horas de estudio."],
+  ["cal","Menú y título: calendario","Calendario"],["calS","Calendario: subtítulo","Pulsa un día para añadir algo o un evento para editarlo."],
+  ["err","Menú y título: errores","Mis errores"],["errS","Errores: subtítulo","Repasa lo que has fallado."],
+  ["conf","Menú y título: personalizar","Personalizar"]];
+
+/* ============ 2. DATOS ============
+   asignatura {id, n:nombre, color, cols:[casillas], temas:[tema]}
+   tema       {id, n:nombre, c:[marcas], subs:[subapartados], open}
+   subapartado: igual que un tema, así que puede tener dentro otros subapartados, sin límite
+   evento     {id, t:título, d:fecha, h:hora, k:tipo, s:id de asignatura, x:notas, ok}
+   examen     {id, n, s, conv, min, ej:[{n, p:puntos}], enu, sol}   enu y sol apuntan a archivos guardados aparte (bloque 7)
+   intento    {id, ex:examen, n, s, d, dur, used:segundos, ej:[{n, p, t:segundos, g:nota}]}
+   documento  {id, n, s, tm:tema, img, f}   f apunta al archivo guardado aparte (bloque 7)
+   sesión     {id, d, s, sec}  (horas de estudio)
+   tarjeta    {id, q, a, s}                                                        */
+function iso(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
+// Identificadores únicos y crecientes: no se repiten entre dispositivos
+let nid=0;const uid=()=>nid=Math.max(nid+1,Date.now()*1000+Math.floor(Math.random()*1000));
+const esId=v=>Number.isSafeInteger(v)&&v>1e14;
+const esHex=v=>/^#[0-9a-f]{6}$/i.test(v);
+const str=v=>v==null?"":String(v);
+const arr=v=>Array.isArray(v)?v:[];
+const num=v=>Number.isFinite(+v)?Math.max(0,+v):0;
+const esFecha=v=>/^\d{4}-\d\d-\d\d$/.test(v);
+
+// Acepta tanto las copias nuevas como las de tu versión anterior
+// laxo: conserva los enlaces a cosas que aún no han llegado (sincronización)
+function normalizar(x,laxo){
+  if(!x||typeof x!=="object"||!x.subjects||typeof x.subjects!=="object")throw 0;
+  const ids={},nuevo=v=>esId(v)?v:uid(),de=v=>ids[v]||(laxo&&esId(v)?v:0),deEx=v=>ids["x"+v]||(laxo&&esId(v)?v:0);
+  const apartado=(t,n)=>{const id=nuevo(t.id);if(t.id)ids[t.id]=id;return {id,n:str(t.n),c:marcas(t.c,n),open:!!t.open,subs:arr(t.subs).map(u=>apartado(u,n))};};
+  const marcas=(c,n)=>Array.from({length:n},(_,i)=>arr(c)[i]?1:0);
+  const lista=Array.isArray(x.subjects)?x.subjects:Object.entries(x.subjects).map(([n,t],i)=>({id:n,n,color:PALETA[i%PALETA.length],temas:arr(t).map((c,j)=>({n:"Tema "+(j+1),c}))}));
+  const subjects=lista.map((s,i)=>{
+    const id=nuevo(s.id),cols=arr(s.cols).length?s.cols.map(str):[...CASILLAS];ids[s.id]=id;
+    return {id,n:str(s.n),color:esHex(s.color)?s.color:PALETA[i%PALETA.length],cols,
+      temas:arr(s.temas).map(t=>apartado(t,cols.length))};
+  });
+  const carta=c=>({id:nuevo(c.id),q:str(c.q),a:str(c.a),s:de(c.s),tm:de(c.tm)});
+  const theme={},texts={};
+  for(const k in TEMA){const v=(x.theme||{})[k];if(k==="size"?v>=13&&v<=21:k.startsWith("font")?v in FUENTES:esHex(v))theme[k]=k==="size"?+v:v;}
+  for(const [k] of TEXTOS)if(typeof (x.texts||{})[k]==="string")texts[k]=x.texts[k];
+  const ref=f=>f&&typeof f.k==="string"?{k:f.k,n:str(f.n)}:null;
+  const exams=arr(x.exams).map(e=>{const id=nuevo(e.id);ids["x"+e.id]=id;return {id,n:str(e.n),s:de(e.s),conv:str(e.conv),min:num(e.min)||120,ej:arr(e.ej).map(j=>({n:str(j.n),p:num(j.p)})),enu:ref(e.enu),sol:ref(e.sol)};});
+  const runs=arr(x.runs).map(q=>({id:nuevo(q.id),ex:deEx(q.ex),n:str(q.n),s:de(q.s),d:esFecha(q.d)?q.d:iso(new Date()),dur:num(q.dur),used:num(q.used),auto:!!q.auto,ej:arr(q.ej).map(j=>({n:str(j.n),p:num(j.p),t:num(j.t),g:j.g==null?null:num(j.g)}))}));
+  const docs=arr(x.docs).filter(d=>ref(d.f)).map(d=>({id:nuevo(d.id),n:str(d.n),s:de(d.s),tm:de(d.tm),img:!!d.img,f:ref(d.f)}));
+  const log=arr(x.log).filter(l=>esFecha(l.d)).map(l=>({id:nuevo(l.id),d:l.d,s:de(l.s),sec:num(l.sec)}));
+  const k=x.crono||{},crono={modo:k.modo==="pomo"?"pomo":"libre",s:de(k.s),on:num(k.on),acc:num(k.acc),b:num(k.b),fase:k.fase==="descanso"?"descanso":"estudio",e:num(k.e)||25,d:num(k.d)||5};
+  const u=x.curso,ce=u&&exams.find(e=>e.id===ids["x"+u.ex]);
+  const curso=ce?{ex:ce.id,strict:!!u.strict,ini:num(u.ini),acum:num(u.acum),pausa:num(u.pausa),act:Math.min(num(u.act),ce.ej.length-1),t:ce.ej.map((_,i)=>num(arr(u.t)[i])),m:num(u.m),av:num(u.av)}:null;
+  return {subjects,theme,texts,docs,exams,runs,log,crono,curso,cards:arr(x.cards).map(carta),errors:arr(x.errors).map(carta),
+    tasks:arr(x.tasks).map(t=>({id:nuevo(t.id),t:str(t.t),d:/^\d{4}-\d\d-\d\d$/.test(t.d)?t.d:"",h:/^\d\d:\d\d$/.test(t.h)?t.h:"",k:str(t.k)||"Tarea",s:de(t.s),x:str(t.x),ex:deEx(t.ex),ok:!!t.ok}))};
+}
+const nube=!!(window.claude&&window.claude.use);   // true en la página publicada; false si abres el archivo
+let S=normalizar({subjects:{}}),view="panel",quiz=null,shown=false,filtro=0,guardado=true,corr=0,tab="panel";
+let mes=new Date();mes=new Date(mes.getFullYear(),mes.getMonth(),1);
+function cargar(){if(nube)return false;for(const k of [KEY,KEY_VIEJA]){try{const x=JSON.parse(localStorage.getItem(k));if(x){S=normalizar(x);return true;}}catch(e){}}return false;}
+// "ultimo" es lo que ya está guardado: solo se escribe si algo ha cambiado, para que abrir la web nunca pise tus datos
+let hayDatos=cargar(),ultimo=JSON.stringify(S);
+const save=()=>{if(nube)return guardarNube();const j=JSON.stringify(S);if(j===ultimo)return;try{localStorage.setItem(KEY,j);ultimo=j;hayDatos=true;guardado=true}catch(e){guardado=false}};
+// Si al abrir parece vacío, vuelve a mirar: a veces el navegador tarda un instante en dar los datos
+function reintentar(){if(!nube&&!hayDatos&&cargar()){hayDatos=true;ultimo=JSON.stringify(S);if($("dlg").open)$("dlg").close();render();reanudar();}}
+
+/* ============ 3. AYUDAS ============ */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const tx=k=>S.texts[k]??TEXTOS.find(t=>t[0]===k)[2];
+const pct=a=>a.length?Math.round(100*a.filter(Boolean).length/a.length):0;
+const asig=id=>S.subjects.find(s=>s.id===id);
+const nombre=s=>s.n.trim()||"Sin nombre";
+// Si algo tiene subapartados, cuentan ellos (hasta el último nivel); si no, cuentan sus propias casillas
+const hojas=t=>t.subs.length?t.subs.flatMap(hojas):[t];
+const celdas=t=>hojas(t).flatMap(u=>u.c);
+const celdasAsig=s=>s.temas.flatMap(celdas);
+const letra=h=>{const [r,g,b]=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b>.19?"#15122e":"#ffffff";};
+
+const bonita=d=>d?`${+d.slice(8)} ${MESES[+d.slice(5,7)-1].slice(0,3)}`:"Sin fecha";
+const head=(t,s,extra="")=>`<div class="hero"><div><h1>${t}</h1><p style="margin-top:12px">${s}</p></div>${extra}</div>`;
+const box=h=>`<div class="card" style="margin-top:28px">${h}</div>`;
+const opciones=(sel,vacio)=>`<option value="0">${vacio}</option>`+S.subjects.map(s=>`<option value="${s.id}" ${s.id===sel?"selected":""}>${esc(nombre(s))}</option>`).join("");
+const etiqueta=id=>{const s=asig(id);return s?`<span class="mut"><i class="dot" style="background:${s.color}"></i> ${esc(nombre(s))}</span>`:"";};
+// Localiza un tema o subapartado: x=elemento, l=su lista, i=posición, p=su padre
+function loc(id,l=S.subjects,p=null){for(let i=0;i<l.length;i++){const x=l[i];if(x.id===id)return {x,l,i,p};const r=loc(id,x.temas||x.subs||[],x);if(r)return r;}return null;}
+const enter=(e,id)=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();$(id).click();}};
+
+function modal(titulo,cuerpo,ok,fn,extra=""){
+  const d=$("dlg");
+  d.innerHTML=`<h2>${titulo}</h2>${cuerpo}<div class="form"><button class="btn main" id="ok">${ok}</button><button class="btn" onclick="$('dlg').close()">Cancelar</button>${extra}</div>`;
+  const b=$("ok");b.onclick=async()=>{b.disabled=true;const r=await fn();b.disabled=false;if(r!==false)d.close();};
+  d.onkeydown=e=>{if(e.target.tagName==="INPUT"&&e.target.type!=="checkbox")enter(e,"ok");};
+  if(!d.open)d.showModal();
+}
+const preguntar=(msg,ok,fn)=>modal("¿Seguro?",`<p>${msg}</p>`,ok,fn);
+
+/* ============ 4. PANTALLAS ============ */
+// Piezas de los paneles
+const cifras=l=>`<div class="stats">${l.map(([a,b,c])=>`<div class="card"><b>${a}</b><strong>${b}</strong><span>${c}</span></div>`).join("")}</div>`;
+const barras=(t,l,vacio)=>`<div class="card"><h2>${t}</h2>${l.map(([n,q,c])=>`<div class="row"><span>${esc(n)}</span><div class="bar"><i style="width:${q}%;background:${c}"></i></div><span>${q}%</span></div>`).join("")||`<p class="mut">${vacio}</p>`}</div>`;
+const anillo=(t,p,c)=>`<div class="card"><h2>${t}</h2><div class="ring" style="background:conic-gradient(${c} ${p}%,var(--soft) 0)"><div><strong>${p}%</strong>completado</div></div></div>`;
+const avance=temas=>{const c=temas.flatMap(celdas);return [["Progreso total",pct(c)+"%","Casillas del temario"],["Casillas completas",c.filter(Boolean).length+" / "+c.length,"De todos los temas"],["Temas dominados",temas.filter(t=>celdas(t).every(Boolean)).length+" / "+temas.length,"Todas las casillas del tema"]];};
+function horasDe(id){const h=new Date(),lunes=iso(new Date(h.getFullYear(),h.getMonth(),h.getDate()-(h.getDay()+6)%7)),l=[...S.log.filter(l=>l.s===id),...S.runs.filter(q=>q.s===id).map(q=>({d:q.d,sec:q.used}))],suma=l=>l.reduce((a,x)=>a+x.sec,0);return {total:suma(l),sem:suma(l.filter(x=>x.d>=lunes))};}
+// Apartado de teoría de una asignatura (sale en Teoría y dentro de la asignatura)
+const opTemas=(l,sel,k=0)=>l.map(t=>`<option value="${t.id}" ${t.id===sel?"selected":""}>${"– ".repeat(k)}${esc(t.n||"Sin nombre")}</option>`+opTemas(t.subs,sel,k+1)).join("");
+function cajaTeoria(s){const l=S.docs.filter(d=>s.id?d.s===s.id:!asig(d.s));
+  return box(`<div class="calbar" style="margin:0"><h2><i class="dot" style="background:${s.color}"></i> ${esc(nombre(s))}</h2><span class="mut">${l.length} ${l.length===1?"archivo":"archivos"}</span>${s.id?`<label class="btn main">+ Añadir PDF o imágenes<input type="file" data-asig="${s.id}" multiple accept="application/pdf,image/*" hidden onchange="addDocs(${s.id},this.files)"></label>`:""}</div>
+  ${l.length?`<div class="docs">${l.map(d=>`<div class="doc"><button class="mini" ${d.img?`data-k="${esc(d.f.k)}"`:""} aria-label="Abrir ${esc(d.n)}" onclick="verDoc(${d.id})">${d.img?"":"PDF"}</button><input class="edit" value="${esc(d.n)}" aria-label="Nombre del archivo" oninput="S.docs.find(d=>d.id===${d.id}).n=this.value;save()">${s.temas.length?`<select class="field" aria-label="Tema" onchange="S.docs.find(d=>d.id===${d.id}).tm=+this.value;save()"><option value="0">Sin tema</option>${opTemas(s.temas,d.tm)}</select>`:""}<div class="acts"><button class="btn" onclick="verDoc(${d.id})">Abrir</button><button class="btn" onclick="delDoc(${d.id})">Borrar</button></div></div>`).join("")}</div>`:'<p class="mut" style="margin-top:12px">Todavía no hay teoría aquí.</p>'}`);}
+
+const VIEWS={
+panel(){
+  const temas=S.subjects.flatMap(s=>s.temas),cells=temas.flatMap(celdas);
+  return head(esc(tx("panelT")),esc(tx("panelS")),`<div><button class="btn" onclick="exportar()">Exportar copia</button> <label class="btn" style="display:inline-block">Importar copia<input type="file" accept=".json" hidden onchange="importar(this.files[0]);this.value=''"></label></div>`)
+  +`<div class="note">${nube?"Tus cambios se guardan en tu cuenta de Claude y aparecen solos en tus otros dispositivos.":guardado?hayDatos?"Los cambios se guardan automáticamente en este navegador.":"No hay datos guardados. Si ya usabas la web y la ves vacía, recarga la página antes de añadir nada.":"Este navegador no permite guardar los cambios. Usa «Exportar copia» antes de cerrar."}</div>`
+  +cifras([...avance(temas),["Tareas pendientes",S.tasks.filter(t=>!t.ok).length,"De tu calendario"]])
+  +`<div class="two">${barras("Progreso por asignatura",S.subjects.map(s=>[nombre(s),pct(celdasAsig(s)),s.color]),"Añade tu primera asignatura desde el menú.")}${anillo("Preparación global",pct(cells),"var(--pri)")}</div>`;
+},
+// Panel de una asignatura: las mismas piezas que el general, solo con sus datos
+panelAsig(s){
+  const deS=l=>l.filter(o=>o.s===s.id),h=horasDe(s.id),hoy=iso(new Date()),pend=deS(S.tasks).filter(t=>!t.ok);
+  const notas=deS(S.runs).map(notaDe).filter(n=>n!=null),hj=s.temas.flatMap(hojas);
+  const prox=pend.filter(t=>t.d>=hoy).sort((a,b)=>(a.d+(a.h||"99")).localeCompare(b.d+(b.h||"99"))).slice(0,5),tarde=pend.filter(t=>t.d&&t.d<hoy).length;
+  return `<div style="margin-top:28px">${cifras([...avance(s.temas),["Tareas pendientes",pend.length,tarde?tarde+(tarde===1?" atrasada":" atrasadas"):"De esta asignatura"],
+    ["Horas de estudio",dura(h.total),"Esta semana: "+dura(h.sem)],["Nota media",notas.length?coma(notas.reduce((a,n)=>a+n,0)/notas.length):"—",notas.length?"Última: "+coma(notas[notas.length-1])+" · "+notas.length+(notas.length===1?" simulacro":" simulacros"):"Sin simulacros corregidos"],["Flashcards",deS(S.cards).length,"Para repasar en el test"],["Errores por repasar",deS(S.errors).length,"En «"+esc(tx("err"))+"»"]])}</div>
+  <div class="two">${barras("Progreso por tema",s.temas.map(t=>[t.n||"Sin nombre",pct(celdas(t)),s.color]),"Añade temas en la pestaña Temas.")}${anillo("Preparación",pct(celdasAsig(s)),s.color)}</div>
+  <div class="two">${barras("Progreso por casilla",hj.length?s.cols.map((c,j)=>[c,pct(hj.map(u=>u.c[j])),s.color]):[],"Aparecerá cuando añadas temas.")}
+  <div class="card"><h2>Próximas fechas</h2>${prox.map(t=>`<div class="item"><b style="min-width:60px">${bonita(t.d)}</b><span style="flex:1 1 120px;overflow-wrap:anywhere">${t.h?t.h+" · ":""}${esc(t.k)}: ${esc(t.t)}</span><button class="btn" onclick="evento(${t.id})">Editar</button></div>`).join("")||'<p class="mut">No hay nada pendiente.</p>'}<button class="btn" style="margin-top:16px" onclick="evento(0,'',0,${s.id})">+ Añadir fecha</button></div></div>`;
+},
+teo(){
+  const sin=S.docs.some(d=>!asig(d.s));
+  return head(esc(tx("teo")),esc(tx("teoS")))+(S.subjects.map(s=>cajaTeoria(s)).join("")||box('Cuando crees una asignatura desde el menú, aquí aparecerá su apartado.<div class="form"><button class="btn main" onclick="addAsig()">+ Añadir asignatura</button></div>'))+(sin?cajaTeoria({id:0,n:"Sin asignatura",color:esPri(),temas:[]}):"");
+},
+subject(s){
+  const checks=(x,lista)=>s.cols.map((c,j)=>{const n=lista.filter(u=>u.c[j]).length,todo=n===lista.length;
+    return `<label><input type="checkbox" id="c${x.id}_${j}" ${todo?"checked":n?"data-ind":""} onchange="marcar(${x.id},${j},this.checked)"> <span data-col="${j}">${esc(c)}</span></label>`}).join("");
+  const mover=(x,i,l)=>`<button class="btn ico" id="up${x.id}" aria-label="Subir" title="Subir" ${i?"":"disabled"} onclick="mover(${x.id},-1)">↑</button><button class="btn ico" id="dn${x.id}" aria-label="Bajar" title="Bajar" ${i<l.length-1?"":"disabled"} onclick="mover(${x.id},1)">↓</button><button class="btn ico" aria-label="Borrar" title="Borrar" onclick="borrar(${x.id})">✕</button>`;
+  const campo=(x,ph)=>`<input class="edit" id="n${x.id}" value="${esc(x.n)}" placeholder="${ph}" aria-label="${ph}" oninput="loc(${x.id}).x.n=this.value;save()">`;
+  // Se llama a sí misma para pintar los subapartados de dentro, tengan los niveles que tengan
+  const fila=(t,i,l,nivel)=>`<div class="item ${nivel?"":"tema"}"><div class="name"><button class="btn ico" id="o${t.id}" aria-expanded="${t.open}" title="Ver subapartados" aria-label="Ver subapartados" onclick="abrir(${t.id})">${t.open?"▾":"▸"}</button>${campo(t,nivel?"Nombre del subapartado":"Nombre del tema")}</div>
+    ${t.subs.length?`<span class="mut">${t.subs.length} subap.</span>`:""}${checks(t,hojas(t))}<span class="num">${pct(celdas(t))}%</span><div class="acts"><button class="btn ico" title="Añadir subapartado dentro" aria-label="Añadir subapartado dentro" onclick="abrir(${t.id},true)">+</button>${mover(t,i,l)}</div></div>`
+    +(t.open?`<div class="subs">${t.subs.map((u,k)=>fila(u,k,t.subs,nivel+1)).join("")}
+    <div class="form"><input class="field" id="ns${t.id}" placeholder="Nuevo subapartado de ${esc(t.n)}" aria-label="Nuevo subapartado" onkeydown="enter(event,'bs${t.id}')"><button class="btn" id="bs${t.id}" onclick="addSubtema(${t.id})">Añadir subapartado</button></div></div>`:"");
+  return head(`<textarea class="edit" id="titulo" rows="1" placeholder="Nombre de la asignatura" aria-label="Nombre de la asignatura" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" oninput="asig(${s.id}).n=this.value.replace(/\\n/g,' ');save();lateral();altoTitulo()">${esc(s.n)}</textarea>`,`${celdasAsig(s).filter(Boolean).length} de ${celdasAsig(s).length} casillas completas`,
+    `<div class="form" style="margin:0;align-items:center;gap:10px 18px"><div class="ring peq" style="background:conic-gradient(${s.color} ${pct(celdasAsig(s))}%,var(--soft) 0)"><div><strong>${pct(celdasAsig(s))}%</strong>completado</div></div><label style="display:flex;gap:8px;align-items:center">Color <input type="color" value="${s.color}" oninput="asig(${s.id}).color=this.value;save();lateral()" onchange="render()"></label><button class="btn" onclick="delAsig(${s.id})">Borrar asignatura</button></div>`)
+  +`<div class="tabs">${[["panel","Panel"],["temas","Temas"],["teoria","Teoría"]].map(([k,n])=>`<button class="btn ${tab===k?"main":""}" id="tab_${k}" aria-pressed="${tab===k}" onclick="tab='${k}';render()">${n}</button>`).join("")}</div>`
+  +(tab==="panel"?VIEWS.panelAsig(s):tab==="teoria"?cajaTeoria(s):box(`<h2>Temas</h2>${s.temas.map((t,i)=>fila(t,i,s.temas,0)).join("")||'<p class="mut">Todavía no hay temas. Añade el primero aquí debajo.</p>'}
+    <div class="form"><input class="field" id="nt" placeholder="Nombre del tema nuevo" aria-label="Nombre del tema nuevo" onkeydown="enter(event,'bt')"><button class="btn main" id="bt" onclick="addTema(${s.id})">Añadir tema</button></div>`)
+  +box(`<h2>Casillas de esta asignatura</h2><p class="mut" style="margin-bottom:14px">Es lo que marcas en cada tema y subapartado. Cámbiales el nombre, quita o añade las que quieras.</p>
+    <div class="cols">${s.cols.map((c,j)=>`<div><input class="field" id="col${j}" value="${esc(c)}" aria-label="Nombre de la casilla" oninput="colNombre(${s.id},${j},this.value)"><button class="btn ico" title="Quitar" aria-label="Quitar casilla" ${s.cols.length>1?"":"disabled"} onclick="delCol(${s.id},${j})">✕</button></div>`).join("")}<button class="btn" onclick="addCol(${s.id})">+ Añadir casilla</button></div>`));
+},
+cards(){
+  return head(esc(tx("cards")),esc(tx("cardsS")))+box(S.cards.map(c=>`<div class="item"><details style="flex:1 1 220px;overflow-wrap:anywhere"><summary>${esc(c.q)}</summary>${esc(c.a)}</details>${etiqueta(c.s)}<div class="acts"><button class="btn" onclick="editCard(${c.id})">Editar</button><button class="btn" onclick="S.cards=S.cards.filter(c=>c.id!==${c.id});render()">Borrar</button></div></div>`).join("")
+  +`<div class="form"><input class="field" id="q" placeholder="Pregunta" aria-label="Pregunta" onkeydown="enter(event,'bc')"><input class="field" id="a" placeholder="Respuesta" aria-label="Respuesta" onkeydown="enter(event,'bc')"><select class="field" id="cs" aria-label="Asignatura">${opciones(filtro,"Sin asignatura")}</select><button class="btn main" id="bc" onclick="addCard()">Añadir tarjeta</button></div>`);
+},
+test(){
+  if(!S.cards.length) return head(esc(tx("test")),"Añade primero alguna flashcard para poder practicar.");
+  const l=S.cards.filter(c=>!filtro||c.s===filtro);
+  quiz=quiz||l[Math.floor(Math.random()*l.length)]||null;
+  return head(esc(tx("test")),esc(tx("testS")),`<label>Practicar <select class="field" onchange="filtro=+this.value;quiz=null;shown=false;render()">${opciones(filtro,"Todas las asignaturas")}</select></label>`)
+  +box(quiz?`<h2>${esc(quiz.q)}</h2>`+(shown?`<p>${esc(quiz.a)}</p><div class="form"><button class="btn" onclick="answer(true)">La sabía</button><button class="btn" onclick="answer(false)">He fallado</button></div>`:`<button class="btn" onclick="shown=true;render()">Ver respuesta</button>`):"Esta asignatura aún no tiene flashcards.");
+},
+sim(){
+  const run=S.runs.find(q=>q.id===corr);if(run)return VIEWS.corregir(run);
+  const c=S.crono,vivo=c.on||c.acc>0;
+  const horas=[...S.subjects,{id:0,n:"Sin asignatura",color:esPri()}].map(s=>({s,...horasDe(s.id)})).filter(o=>o.total);
+  const max=Math.max(1,...horas.map(o=>o.total));
+  return head(esc(tx("sim")),esc(tx("simS")),`<button class="btn main" onclick="editExamen(0)">+ Añadir examen</button>`)
+  +box(`<h2>Mis exámenes</h2>${S.exams.map(e=>`<div class="item"><span style="flex:1 1 220px;overflow-wrap:anywhere"><b>${esc(e.n)}</b><br><span class="mut">${[e.conv&&esc(e.conv),dura(e.min*60),e.ej.length+(e.ej.length===1?" ejercicio":" ejercicios"),e.enu?"con enunciado":"sin enunciado",e.sol&&"solución oculta"].filter(Boolean).join(" · ")}</span></span>${etiqueta(e.s)}<div class="acts" style="flex-wrap:wrap"><button class="btn main" onclick="empezar(${e.id})">Empezar</button><button class="btn" onclick="evento(0,'',${e.id})">Programar</button><button class="btn" onclick="editExamen(${e.id})">Editar</button><button class="btn" onclick="delExamen(${e.id})">Borrar</button></div></div>`).join("")||'<p class="mut">Añade un examen de otros años: el PDF o las fotos, la duración y los puntos de cada ejercicio.</p>'}`)
+  +`<div class="two"><div class="card"><h2>Cronómetro de estudio</h2>
+    <div class="form" style="margin:0"><select class="field" id="crM" aria-label="Modo" ${vivo?"disabled":""} onchange="S.crono.modo=this.value;render()"><option value="libre">Cronómetro libre</option><option value="pomo" ${c.modo==="pomo"?"selected":""}>Pomodoro</option></select><select class="field" id="crS" aria-label="Asignatura" ${vivo?"disabled":""} onchange="S.crono.s=+this.value;save()">${opciones(c.s,"Sin asignatura")}</select></div>
+    ${c.modo==="pomo"?`<div class="form"><label>Estudio <input class="field nota" type="number" min="1" max="180" value="${c.e}" ${vivo?"disabled":""} onchange="S.crono.e=minutos(this,25)"> min</label><label>Descanso <input class="field nota" type="number" min="1" max="60" value="${c.d}" ${vivo?"disabled":""} onchange="S.crono.d=minutos(this,5)"> min</label></div>`:""}
+    <div class="reloj" id="crT">${textoCrono()}</div>${c.modo==="pomo"?`<p class="mut">${c.fase==="estudio"?"Estudio":"Descanso"}</p>`:""}
+    <div class="form"><button class="btn main" id="crB" onclick="cronoPlay()">${c.on?"Pausar":vivo?"Seguir":"Empezar"}</button>${vivo?`<button class="btn" onclick="cronoFin()">Terminar y guardar</button>`:""}</div></div>
+   <div class="card"><h2>Horas por asignatura</h2>${horas.map(o=>`<div style="padding:9px 0"><b>${esc(nombre(o.s))}</b> <span class="mut">${dura(o.total)} · esta semana ${dura(o.sem)}</span><div class="bar" style="margin-top:6px"><i style="width:${100*o.total/max}%;background:${o.s.color}"></i></div></div>`).join("")||'<p class="mut">Aquí se sumarán el cronómetro y los simulacros.</p>'}
+    ${S.log.length?`<details style="margin-top:14px"><summary>Últimas sesiones</summary>${S.log.slice(-10).reverse().map(l=>`<div class="item"><span style="flex:1">${bonita(l.d)} · ${dura(l.sec)}</span>${etiqueta(l.s)}<button class="btn ico" aria-label="Borrar sesión" title="Borrar" onclick="S.log=S.log.filter(l=>l.id!==${l.id});render()">✕</button></div>`).join("")}</details>`:""}</div></div>`
+  +box(`<h2>Resultados</h2>${[...S.subjects,{id:0,n:"Sin asignatura",color:esPri()}].map(s=>{const l=S.runs.filter(q=>q.s===s.id);return l.length?`<h3 style="margin:16px 0 4px"><i class="dot" style="background:${s.color}"></i> ${esc(nombre(s))}</h3>`+l.map(q=>{const n=notaDe(q);return `<div class="item"><b style="min-width:60px">${bonita(q.d)}</b><span style="flex:1 1 160px;overflow-wrap:anywhere">${esc(q.n)}<br><span class="mut">${dura(q.used)} de ${dura(q.dur*60)}</span></span><div class="bar" style="flex:1 1 120px"><i style="width:${(n||0)*10}%;background:${s.color}"></i></div><span class="num">${n==null?"—":coma(n)}</span><div class="acts"><button class="btn" onclick="corr=${q.id};render();scrollTo(0,0)">${n==null?"Corregir":"Ver"}</button><button class="btn ico" aria-label="Borrar resultado" title="Borrar" onclick="preguntar('Se borrará este resultado.','Borrar',()=>{S.runs=S.runs.filter(q=>q.id!==${q.id});render()})">✕</button></div></div>`}).join(""):""}).join("")||'<p class="mut">Cuando termines un simulacro verás aquí tus notas, de la más antigua a la más reciente.</p>'}`);
+},
+corregir(q){
+  const e=S.exams.find(e=>e.id===q.ex),tot=q.ej.reduce((a,j)=>a+j.p,0)||1;
+  return head(esc(q.n),(q.auto?"Se acabó el tiempo. ":"")+`Has usado ${dura(q.used)} de ${dura(q.dur*60)}.`,`<button class="btn" onclick="corr=0;render()">← Volver</button>`)
+  +box(`<h2>Corrección</h2><div class="form" style="margin:0 0 10px">${e&&e.enu?`<button class="btn" onclick="visor(${e.id},'enu')">Ver enunciado</button>`:""}${e&&e.sol?`<button class="btn main" onclick="visor(${e.id},'sol')">Ver solución</button>`:""}</div>
+  ${q.ej.map((j,i)=>{const toca=q.dur*60*j.p/tot;return `<div class="item"><b style="flex:1 1 150px;overflow-wrap:anywhere">${esc(j.n)}</b><span class="${j.t>toca+30?"pasado":"mut"}">${dura(j.t)} (te tocaban ${dura(toca)})</span><label>Nota <input class="field nota" type="number" id="g${i}" min="0" max="${j.p}" step="any" value="${j.g??""}" oninput="ponNota(${q.id},${i},this)"> / ${coma(j.p)}</label><button class="btn" onclick="fallo(${q.id},${i})">A mis errores</button></div>`}).join("")}
+  <p style="margin-top:18px;font-size:1.25rem"><b id="total">${textoNota(q)}</b></p>`);
+},
+cal(){
+  const y=mes.getFullYear(),m=mes.getMonth(),hueco=(mes.getDay()+6)%7,total=Math.ceil((hueco+new Date(y,m+1,0).getDate())/7)*7;
+  const orden=(a,b)=>(a.d+(a.h||"99")).localeCompare(b.d+(b.h||"99")),hoy=iso(new Date());
+  const dias=Array.from({length:total},(_,i)=>{
+    const d=new Date(y,m,1-hueco+i),f=iso(d);
+    return `<div class="day ${d.getMonth()===m?"":"out"} ${f===hoy?"today":""}" onclick="evento(0,'${f}')" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="soltar(event,'${f}')"><button class="dn" aria-label="Añadir el ${d.getDate()} de ${MESES[d.getMonth()]}">${d.getDate()}</button>${S.tasks.filter(t=>t.d===f).sort(orden).map(t=>{const c=asig(t.s)?.color||esPri();
+      return `<button class="ev ${t.ok?"ok":""}" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${t.id}')" onclick="event.stopPropagation();evento(${t.id})" style="background:${c};color:${letra(c)}" title="${esc(t.k+": "+t.t)}">${t.h?`<b>${t.h}</b> `:""}${t.k==="Tarea"?"":`<b>${esc(t.k)}:</b> `}${esc(t.t)}</button>`}).join("")}</div>`;
+  }).join("");
+  const fila=t=>`<div class="item"><input type="checkbox" id="e${t.id}" aria-label="Hecho" ${t.ok?"checked":""} onchange="S.tasks.find(t=>t.id===${t.id}).ok=this.checked;render()"><b style="min-width:74px">${bonita(t.d)}</b><span class="${t.ok?"done":""}" style="flex:1 1 160px;overflow-wrap:anywhere">${t.h?t.h+" · ":""}${esc(t.k)}: ${esc(t.t)}${t.x?`<br><span class="mut" style="white-space:pre-wrap">${esc(t.x)}</span>`:""}</span>${etiqueta(t.s)}${t.ex&&!t.ok?`<button class="btn main" onclick="empezar(${t.ex})">Empezar</button>`:""}<button class="btn" onclick="evento(${t.id})">Editar</button></div>`;
+  const delMes=S.tasks.filter(t=>t.d.startsWith(iso(mes).slice(0,7))).sort(orden),sin=S.tasks.filter(t=>!t.d);
+  return head(esc(tx("cal")),esc(tx("calS")))
+  +box(`<div class="calbar"><h2>${MESES[m][0].toUpperCase()+MESES[m].slice(1)} ${y}</h2><button class="btn ico" id="mAnt" aria-label="Mes anterior" onclick="irMes(-1)">←</button><button class="btn" onclick="irMes(0)">Hoy</button><button class="btn ico" id="mSig" aria-label="Mes siguiente" onclick="irMes(1)">→</button><button class="btn main" onclick="evento(0,'')">+ Añadir</button></div>
+    <div class="cal">${["L","M","X","J","V","S","D"].map(d=>`<div class="dow">${d}</div>`).join("")}${dias}</div>`)
+  +box(`<h2>Agenda de ${MESES[m]}</h2>${delMes.map(fila).join("")||'<p class="mut">No hay nada este mes.</p>'}`)
+  +(sin.length?box(`<h2>Sin fecha</h2>${sin.map(fila).join("")}`):"");
+},
+err(){
+  return head(esc(tx("err")),S.errors.length?esc(tx("errS")):"Aún no tienes errores guardados.")+(S.errors.length?box(S.errors.map(c=>`<div class="item"><span style="flex:1;overflow-wrap:anywhere"><b>${esc(c.q)}</b><br>${esc(c.a)}</span>${etiqueta(c.s)}${loc(c.tm)?.x.n?`<span class="mut">${esc(loc(c.tm).x.n)}</span>`:""}<button class="btn" onclick="S.errors=S.errors.filter(c=>c.id!==${c.id});render()">Ya me lo sé</button></div>`).join("")):"");
+},
+conf(){
+  const v=k=>S.theme[k]??TEMA[k];
+  const fuente=(k,l)=>`<label>${l}<select class="field" onchange="tema('${k}',this.value)">${Object.keys(FUENTES).map(f=>`<option ${f===v(k)?"selected":""}>${f}</option>`).join("")}</select></label>`;
+  return head(esc(tx("conf")),"Los cambios se ven al momento y se guardan solos.",`<div class="form" style="margin:0"><button class="btn" onclick="preguntar('Se cambiarán todos los colores por los originales.','Cambiar',()=>colores({}))">Colores originales</button><button class="btn" onclick="preguntar('Se cambiarán todos los colores por los del modo noche.','Cambiar',()=>colores(NOCHE))">Modo noche</button></div>`)
+  +`<div class="zonas"><div class="card"><h2>Letra</h2>${fuente("fontT","Títulos")}${fuente("font","Texto")}<label>Tamaño<input type="range" min="13" max="21" value="${v("size")}" oninput="tema('size',+this.value)"></label></div>
+  ${ZONAS.map(([z,l],i)=>`<div class="card"><h2>${z}</h2>${l.map(([k,n])=>`<label>${n}<input type="color" value="${v(k)}" oninput="tema('${k}',this.value)"></label>`).join("")}<button class="btn" style="margin-top:12px" onclick="ZONAS[${i}][1].forEach(c=>delete S.theme[c[0]]);render()">Restablecer</button></div>`).join("")}</div>`
+  +box(`<h2>Textos de la web</h2><div class="textos">${TEXTOS.map(([k,l])=>`<label>${l}<input class="field" value="${esc(tx(k))}" oninput="S.texts['${k}']=this.value;save();lateral()"></label>`).join("")}</div><button class="btn" style="margin-top:18px" onclick="preguntar('Se recuperarán todos los textos originales.','Restablecer',()=>{S.texts={};render()})">Restablecer textos</button>`);
+}};
+
+/* ============ 5. PINTAR ============ */
+const esPri=()=>S.theme.pri||TEMA.pri;
+function pintarTema(){
+  const v={...TEMA,...S.theme},r=document.documentElement.style;
+  for(const k in v)r.setProperty("--"+k,k==="size"?v[k]+"px":k.startsWith("font")?FUENTES[v[k]]:v[k]);
+  r.setProperty("--priInk",letra(v.pri));r.setProperty("--calTodayInk",letra(v.calToday));
+  r.setProperty("--mal",letra(v.card)==="#ffffff"?"#ff9b9b":"#b3261e");
+  r.colorScheme=letra(v.card)==="#ffffff"?"dark":"light";
+}
+function lateral(){
+  const btn=(id,icon,label)=>`<button class="${view===id?"on":""}" onclick="go(${typeof id==="number"?id:`'${id}'`})">${icon}<span>${esc(label)}</span></button>`;
+  $("logo").innerHTML=`<b>${esc(tx("logo"))}</b><div><h2 style="margin:0">${esc(tx("name"))}</h2><p>${esc(tx("sub"))}</p></div>`;
+  $("h1menu").textContent=tx("hMenu");$("h2menu").textContent=tx("hSubs");
+  $("mini").hidden=!(S.crono.on||S.crono.acc>0);$("mini").textContent=textoMini();
+  $("menu").innerHTML=MENU.map(([id,ic])=>btn(id,ic,tx(id))).join("");
+  $("subs").innerHTML=S.subjects.map(s=>btn(s.id,`<i class="dot" style="background:${s.color}"></i>`,nombre(s))).join("")+`<button onclick="addAsig()">+ Añadir asignatura</button>`;
+}
+function render(foco){
+  save();pintarTema();lateral();
+  foco=foco||document.activeElement?.id;
+  $("main").innerHTML=typeof view==="number"?VIEWS.subject(asig(view)):VIEWS[view]();
+  document.querySelectorAll("[data-ind]").forEach(e=>e.indeterminate=true);
+  miniaturas();altoTitulo();
+  if(foco&&$(foco))$(foco).focus({preventScroll:true});
+}
+// El nombre de la asignatura ocupa las líneas que necesite
+function altoTitulo(){const t=$("titulo");if(t){t.style.height="auto";t.style.height=t.scrollHeight+2+"px";}}
+addEventListener("resize",altoTitulo);
+function go(v){view=v;corr=0;shown=false;quiz=null;render();scrollTo(0,0);}
+
+/* ============ 6. ACCIONES ============ */
+// Asignaturas
+function addAsig(){modal("Nueva asignatura",`<div class="g"><label>Nombre<input class="field" id="na"></label><label>Color<br><input type="color" id="nc" value="${PALETA[S.subjects.length%PALETA.length]}"></label></div>`,"Añadir",()=>{
+  const n=$("na").value.trim();if(!n){$("na").focus();return false;}
+  const s={id:uid(),n,color:$("nc").value,cols:[...CASILLAS],temas:[]};S.subjects.push(s);tab="temas";go(s.id);});}
+function delAsig(id){preguntar("Se borrarán esta asignatura y todos sus temas. Sus eventos, flashcards, exámenes, teoría y horas se conservan sin asignatura.","Borrar",()=>{
+  S.subjects=S.subjects.filter(s=>s.id!==id);[...S.tasks,...S.cards,...S.errors,...S.exams,...S.runs,...S.log,...S.docs,S.crono].forEach(o=>{if(o.s===id)o.s=0;});if(filtro===id)filtro=0;go("panel");});}
+// Casillas
+function colNombre(id,j,v){asig(id).cols[j]=v;save();document.querySelectorAll(`[data-col="${j}"]`).forEach(e=>e.textContent=v);}
+const filas=s=>(s.temas||s.subs).flatMap(t=>[t,...filas(t)]);
+function addCol(id){const s=asig(id);s.cols.push("Nueva");filas(s).forEach(x=>x.c.push(0));render("col"+(s.cols.length-1));$("col"+(s.cols.length-1)).select();}
+function delCol(id,j){const s=asig(id),f=()=>{s.cols.splice(j,1);filas(s).forEach(x=>x.c.splice(j,1));render();};
+  filas(s).some(x=>x.c[j])?preguntar("Se perderán las marcas de esa casilla en todos los temas.","Quitar",f):f();}
+// Temas y subapartados
+function addTema(id){const s=asig(id);s.temas.push({id:uid(),n:$("nt").value.trim()||"Tema "+(s.temas.length+1),c:s.cols.map(()=>0),subs:[],open:false});render("nt");}
+function addSubtema(id){const t=loc(id).x;
+  // El primer subapartado hereda lo que ya tenías marcado en el apartado que lo contiene
+  t.subs.push({id:uid(),n:$("ns"+id).value.trim()||"Subapartado "+(t.subs.length+1),c:t.subs.length?t.c.map(()=>0):[...t.c],subs:[],open:false});render("ns"+id);}
+function abrir(id,nuevo){const t=loc(id).x;t.open=nuevo||!t.open;render(nuevo?"ns"+id:"");}
+function marcar(id,j,v){const x=loc(id).x;hojas(x).forEach(u=>u.c[j]=+v);render();}
+function mover(id,d){const {l,i,x}=loc(id);l.splice(i,1);l.splice(i+d,0,x);render();}
+function borrar(id){const {l,i,x,p}=loc(id),f=()=>{l.splice(i,1);if(p.subs&&!l.length)p.c=x.c.map((_,j)=>+hojas(x).every(u=>u.c[j]));render();};
+  x.subs.length||x.c.some(Boolean)?preguntar(`Se borrará «${esc(x.n)}» con todo su contenido.`,"Borrar",f):f();}
+// Calendario
+function irMes(d){const h=new Date();mes=d?new Date(mes.getFullYear(),mes.getMonth()+d,1):new Date(h.getFullYear(),h.getMonth(),1);render();}
+function soltar(e,f){e.preventDefault();const t=S.tasks.find(t=>t.id===+e.dataTransfer.getData("text/plain"));if(t)t.d=f;render();}
+function evento(id,fecha,ex,s){
+  const xe=S.exams.find(e=>e.id===ex);
+  const t=S.tasks.find(t=>t.id===id)||{t:xe?xe.n:"",d:fecha,h:"",k:xe?"Simulacro":"Tarea",s:xe?xe.s:s||0,x:"",ex:ex||0,ok:false};
+  modal(id?"Editar evento":"Nuevo evento",`<div class="g"><label>Título<input class="field" id="et" value="${esc(t.t)}"></label>
+    <div class="g2"><label>Fecha<input class="field" type="date" id="ed" value="${t.d}"></label><label>Hora (opcional)<input class="field" type="time" id="eh" value="${t.h}"></label></div>
+    <div class="g2"><label>Tipo<input class="field" id="ek" list="tipos" value="${esc(t.k)}"><datalist id="tipos">${TIPOS.map(k=>`<option value="${k}">`).join("")}</datalist></label><label>Asignatura<select class="field" id="es">${opciones(t.s,"Ninguna")}</select></label></div>
+    ${S.exams.length?`<label>Examen para hacer ese día<select class="field" id="ez"><option value="0">Ninguno</option>${S.exams.map(e=>`<option value="${e.id}" ${e.id===t.ex?"selected":""}>${esc(e.n)}</option>`).join("")}</select></label>`:""}
+    <label>Notas<textarea class="field" id="ex" rows="3">${esc(t.x)}</textarea></label><label><input type="checkbox" id="eo" ${t.ok?"checked":""}> Hecho</label></div>`,"Guardar",()=>{
+    const n=$("et").value.trim();if(!n){$("et").focus();return false;}
+    Object.assign(t,{t:n,d:$("ed").value,h:$("eh").value,k:$("ek").value.trim()||"Tarea",s:+$("es").value,x:$("ex").value.trim(),ex:$("ez")?+$("ez").value:0,ok:$("eo").checked});
+    if(!id){t.id=uid();S.tasks.push(t);}render();
+  },id?`${t.ex?`<button class="btn" onclick="empezar(${t.ex})">Empezar simulacro</button>`:""}<button class="btn" onclick="S.tasks=S.tasks.filter(t=>t.id!==${id});$('dlg').close();render()">Borrar</button>`:"");
+}
+// Flashcards y test
+function addCard(){const q=$("q").value.trim(),a=$("a").value.trim();if(q&&a){S.cards.push({id:uid(),q,a,s:+$("cs").value});render("q");}}
+function editCard(id){const c=S.cards.find(c=>c.id===id);modal("Editar tarjeta",`<div class="g"><label>Pregunta<input class="field" id="cq" value="${esc(c.q)}"></label><label>Respuesta<textarea class="field" id="ca" rows="4">${esc(c.a)}</textarea></label><label>Asignatura<select class="field" id="cz">${opciones(c.s,"Sin asignatura")}</select></label></div>`,"Guardar",()=>{
+  const q=$("cq").value.trim(),a=$("ca").value.trim();if(!q||!a)return false;Object.assign(c,{q,a,s:+$("cz").value});render();});}
+function answer(ok){if(!ok&&!S.errors.some(e=>e.q===quiz.q))S.errors.push({...quiz,id:uid()});quiz=null;shown=false;render();}
+// Personalizar
+function tema(k,v){S.theme[k]=v;pintarTema();save();}
+function colores(c){const {font,fontT,size}=S.theme;S.theme=JSON.parse(JSON.stringify({...c,font,fontT,size}));render();}
+// Copias de seguridad
+const refs=x=>[...x.docs.map(d=>d.f),...x.exams.flatMap(e=>[e.enu,e.sol])].filter(Boolean);
+const aTexto=f=>new Promise((ok,mal)=>{const l=new FileReader();l.onload=()=>ok({n:f.name||"",t:f.type,d:l.result.slice(l.result.indexOf(",")+1)});l.onerror=()=>mal(l.error);l.readAsDataURL(f);});
+const deTexto=o=>new File([Uint8Array.from(atob(o.d),c=>c.charCodeAt(0))],str(o.n)||"archivo",{type:str(o.t)});
+// La copia lleva también los PDF y las imágenes
+async function exportar(){
+  aviso("Preparando la copia…");const archivos={};let faltan=0;
+  for(const f of refs(S)){const l=await leerArchivos(f);if(l)archivos[f.k]=await Promise.all(l.map(aTexto));else faltan++;}
+  const txt=JSON.stringify({...S,archivos}),fin=()=>aviso(faltan?`Copia creada, pero no he encontrado ${faltan} de los archivos.`:"Copia creada");
+  if(nube){const d=await window.claude.use("downloads");if(!d)return aviso("Aquí no se puede descargar. Prueba desde el navegador del ordenador.");
+    try{await d.save({filename:"progreso.json",data:txt});fin();}catch(e){aviso(e.code==="declined"?"Descarga cancelada":"No se ha podido descargar la copia.");}return;}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download="progreso.json";a.click();fin();
+}
+async function importar(f){if(!f)return;let j,x;
+  try{j=JSON.parse(await f.text());x=normalizar(j);}catch(e){$("main").insertAdjacentHTML("afterbegin",'<div class="note">Ese archivo no es una copia válida.</div>');return;}
+  x.curso=null;x.crono.on=0;
+  preguntar("La copia sustituirá todo lo que tienes ahora en la web"+(nube?", en todos tus dispositivos":"")+".","Importar",async()=>{
+    let faltan=0;const arch=j.archivos||{},l=refs(x);
+    for(const [i,r] of l.entries()){const v=Object.hasOwn(arch,r.k)?arch[r.k]:null;
+      // En la nube, un archivo que ya está subido se reutiliza
+      if(nube&&/^a:/.test(r.k)&&await leerArchivos(r))continue;
+      if(!v){if(nube||!await leerArchivos(r)){r.k="";faltan++;}continue;}
+      aviso(`Guardando archivo ${i+1} de ${l.length}…`);
+      try{r.k=(await guardarArchivos(v.map(deTexto),nube?"":r.k)).k;}catch(e){r.k="";faltan++;}}
+    x.docs=x.docs.filter(d=>d.f.k);x.exams.forEach(e=>{for(const k of ["enu","sol"])if(e[k]&&!e[k].k)e[k]=null;});
+    S=x;filtro=0;go("panel");aviso(faltan?`Copia importada. ${faltan===1?"Falta 1 archivo que tendrás":`Faltan ${faltan} archivos que tendrás`} que volver a subir.`:"Copia importada");});
+}
+
+/* ============ 7. SIMULADORES ============ */
+const coma=n=>String(Math.round(n*100)/100).replace(".",",");
+const reloj=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return (h?h+":":"")+String(m).padStart(2,"0")+":"+String(s%60).padStart(2,"0");};
+const dura=s=>{const m=Math.round(s/60);return m<1?(s>=1?Math.round(s)+" s":"0 min"):m<60?m+" min":Math.floor(m/60)+" h"+(m%60?" "+m%60+" min":"");};
+const minutos=(el,def)=>{const v=Math.min(+el.max,Math.max(1,Math.round(+el.value)||def));el.value=v;setTimeout(render);return v;};
+let audio=null,tToast=0;
+const activarSonido=()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();}catch(e){}};
+function pitido(n){if(!audio)return;for(let i=0;i<n;i++){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.35;o.frequency.value=880;g.gain.value=.15;o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.2);}}
+function aviso(t){$("toast").textContent=t;clearTimeout(tToast);tToast=setTimeout(()=>$("toast").textContent="",7000);}
+
+// Archivos (PDF y fotos): van a IndexedDB, que tiene mucho más espacio que localStorage
+const almacen=(modo,fn)=>new Promise((ok,mal)=>{const a=indexedDB.open("study-hub-archivos",1);
+  a.onupgradeneeded=()=>a.result.createObjectStore("f");a.onerror=()=>mal(a.error);
+  a.onsuccess=()=>{const db=a.result,t=db.transaction("f",modo),q=fn(t.objectStore("f"));t.oncomplete=()=>{db.close();ok(q.result);};t.onerror=t.onabort=()=>{db.close();mal(t.error);};};});
+const idsNube=k=>k.replace(/^a:/,"").split(",").map(i=>i.replace(/[^\w-]/g,"")).filter(Boolean);
+async function guardarArchivos(files,clave){const l=[...files],n=l.map(f=>f.name).join(", ");
+  if(nube){const as=await window.claude.use("assets");if(!as)throw {code:"not_granted"};const ids=[];for(const f of l)ids.push((await as.upload(f,{type:f.type})).id);return {k:"a:"+ids.join(","),n};}
+  const k=clave||Date.now().toString(36)+Math.random().toString(36).slice(2);await almacen("readwrite",s=>s.put(l,k));navigator.storage?.persist?.().catch(()=>{});return {k,n};}
+const leerArchivos=async r=>{try{if(!r)return null;
+  if(nube)return /^a:/.test(r.k)?await Promise.all(idsNube(r.k).map(async i=>{const q=await fetch("/_blob/"+i);if(!q.ok)throw 0;return q.blob();})):null;
+  return await almacen("readonly",s=>s.get(r.k))||null;}catch(e){return null;}};
+const tirarArchivos=async r=>{if(!r)return;try{if(nube){const as=await window.claude.use("assets");if(as&&/^a:/.test(r.k))for(const i of idsNube(r.k))await as.delete(i);}else await almacen("readwrite",s=>s.delete(r.k));}catch(e){}};
+const porQue=e=>e&&e.code==="too_large"?"Ese archivo es demasiado grande: el máximo son 32 MB.":e&&e.code==="unsupported_type"?"Formato no admitido. Usa PDF, JPG, PNG, GIF o WebP.":e&&e.code==="quota_or_state"?"No queda espacio para más archivos.":nube?"No se ha podido subir. Comprueba la conexión y prueba otra vez.":"No se ha podido guardar el archivo en este navegador. Puede que no quede espacio.";
+
+// Crear y editar exámenes
+let ejs=[];
+const leerEj=()=>{ejs=[...document.querySelectorAll(".ejr")].map(f=>({n:f.children[0].value,p:num(f.children[1].value)}));};
+function pintarEj(){$("xe").innerHTML=ejs.map((j,i)=>`<div class="ejr"><input class="field" value="${esc(j.n)}" aria-label="Nombre del ejercicio ${i+1}"><input class="field" type="number" min="0" step="any" value="${j.p}" aria-label="Puntos del ejercicio ${i+1}"><button class="btn ico" aria-label="Quitar ejercicio" ${ejs.length>1?"":"disabled"} onclick="leerEj();ejs.splice(${i},1);pintarEj()">✕</button></div>`).join("");}
+function editExamen(id){
+  const e=S.exams.find(e=>e.id===id)||{n:"",s:0,conv:"",min:120,ej:[1,2,3,4].map(i=>({n:"Ejercicio "+i,p:2.5})),enu:null,sol:null};
+  ejs=e.ej.map(j=>({...j}));
+  const arch=(k,l)=>`<label>${l}<input class="field" type="file" id="${k}" multiple accept="application/pdf,image/*"></label>${e[k.slice(1)]?`<label><input type="checkbox" id="${k}q"> Quitar el actual <span class="mut">(${esc(e[k.slice(1)].n)})</span></label>`:""}`;
+  modal(id?"Editar examen":"Nuevo examen",`<div class="g"><label>Nombre<input class="field" id="xn" value="${esc(e.n)}" placeholder="Parcial de Señales"></label>
+    <div class="g2"><label>Asignatura<select class="field" id="xs">${opciones(e.s,"Ninguna")}</select></label><label>Convocatoria<input class="field" id="xc" value="${esc(e.conv)}" placeholder="Enero 2026"></label></div>
+    <label>Duración en minutos<input class="field" type="number" min="1" max="600" id="xm" value="${e.min}"></label>
+    ${arch("xenu","Enunciado (PDF o fotos)")}${arch("xsol","Solución (opcional, oculta hasta terminar)")}
+    <div><b>Ejercicios y puntos</b><div id="xe"></div><button class="btn" style="margin-top:10px" onclick="leerEj();ejs.push({n:'Ejercicio '+(ejs.length+1),p:1});pintarEj()">+ Añadir ejercicio</button></div>
+    <p class="pasado" id="xx" role="alert"></p></div>`,"Guardar",async()=>{
+    leerEj();const n=$("xn").value.trim(),min=Math.round(+$("xm").value),mal=t=>{$("xx").textContent=t;return false;};
+    if(!n)return mal("Ponle un nombre al examen.");
+    if(!(min>=1&&min<=600))return mal("La duración debe estar entre 1 y 600 minutos.");
+    if(!ejs.every(j=>j.p>0))return mal("Cada ejercicio necesita más de 0 puntos.");
+    const nuevos={},viejos=[];
+    for(const k of ["enu","sol"]){const f=$("x"+k).files;nuevos[k]=e[k];
+      if(f.length){try{nuevos[k]=await guardarArchivos(f);}catch(x){return mal(porQue(x));}viejos.push(e[k]);}
+      else if($("x"+k+"q")?.checked){nuevos[k]=null;viejos.push(e[k]);}}
+    Object.assign(e,{n,min,s:+$("xs").value,conv:$("xc").value.trim(),ej:ejs.map((j,i)=>({n:j.n.trim()||"Ejercicio "+(i+1),p:j.p})),...nuevos});
+    if(!id){e.id=uid();S.exams.push(e);}viejos.forEach(tirarArchivos);render();});
+  pintarEj();
+}
+function delExamen(id){preguntar("Se borrará el examen con sus archivos. Tus resultados se conservan.","Borrar",()=>{const e=S.exams.find(e=>e.id===id);tirarArchivos(e.enu);tirarArchivos(e.sol);S.exams=S.exams.filter(x=>x!==e);[...S.runs,...S.tasks].forEach(o=>{if(o.ex===id)o.ex=0;});render();});}
+
+// Hoja a pantalla completa (sirve para el examen y para ver la solución)
+let urls=[],zoom=1,verPdf=0;
+function ponHoja(l,vacio){
+  urls.forEach(URL.revokeObjectURL);urls=(l||[]).map(f=>URL.createObjectURL(f));zoom=1;verPdf++;
+  $("hoja").innerHTML=urls.map((u,i)=>l[i].type.startsWith("image/")?`<img src="${u}" alt="Página ${i+1}">`:nube?`<div data-pdf="${i}"><p>Abriendo el PDF…</p></div>`:`<iframe src="${u}" title="Documento ${i+1}"></iframe>`).join("")||`<p>${vacio}</p>`;
+  if(nube&&l&&l.length){$("hoja").insertAdjacentHTML("beforeend",'<div id="zoom"><button class="btn" aria-label="Alejar" onclick="ampliar(-.25)">−</button><button class="btn" aria-label="Acercar" onclick="ampliar(.25)">+</button></div>');
+    document.querySelectorAll("[data-pdf]").forEach(d=>pintarPdf(l[+d.dataset.pdf],d,verPdf));}
+}
+function ampliar(d){zoom=Math.min(4,Math.max(.5,zoom+d));document.querySelectorAll("#hoja img").forEach(i=>{i.style.maxWidth="none";i.style.width=zoom*100+"%";});document.querySelectorAll("[data-pdf]").forEach(d=>d.dibujar&&d.dibujar());}
+// En la página publicada el visor de PDF del navegador está bloqueado: se dibuja con pdf.js
+const PDFJS="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";let cargaPdf=null;
+const libPdf=()=>cargaPdf=cargaPdf||new Promise((ok,mal)=>{const s=document.createElement("script");s.src=PDFJS+"pdf.min.js";s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+"pdf.worker.min.js";ok(pdfjsLib);};s.onerror=()=>{cargaPdf=null;mal();};document.head.append(s);});
+async function pintarPdf(f,caja,turno){
+  try{const lib=await libPdf(),doc=await lib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise,pags=[];
+    for(let i=1;i<=doc.numPages;i++)pags.push(await doc.getPage(i));
+    if(turno!==verPdf)return;
+    const pinta=async c=>{if(c.hecho===zoom)return;const z=c.hecho=zoom,v=c.pag.getViewport({scale:c.offsetWidth/c.pag.getViewport({scale:1}).width*Math.min(2,devicePixelRatio||1)});const t=document.createElement("canvas");t.width=v.width;t.height=v.height;await c.pag.render({canvasContext:t.getContext("2d"),viewport:v}).promise;if(z===zoom){c.width=t.width;c.height=t.height;c.getContext("2d").drawImage(t,0,0);}};
+    const ojo=new IntersectionObserver(es=>es.forEach(e=>{e.target.visto=e.isIntersecting;if(e.isIntersecting)pinta(e.target).catch(()=>{});}),{root:$("hoja"),rootMargin:"600px"});
+    caja.innerHTML="";const cs=pags.map((pag,i)=>{const c=document.createElement("canvas"),v=pag.getViewport({scale:1});c.className="hojaPdf";c.pag=pag;c.setAttribute("role","img");c.setAttribute("aria-label","Página "+(i+1));c.style.aspectRatio=v.width+"/"+v.height;caja.append(c);return c;});
+    caja.dibujar=()=>{const w=Math.min($("hoja").clientWidth,1000)*zoom;cs.forEach(c=>{c.style.width=w+"px";if(c.visto)pinta(c).catch(()=>{});});};
+    caja.dibujar();cs.forEach(c=>ojo.observe(c));
+  }catch(e){if(turno===verPdf)caja.innerHTML="<p>No se ha podido abrir el PDF. Comprueba la conexión y ciérralo y ábrelo otra vez.</p>";}
+}
+const abrirAparte=()=>urls.forEach(u=>window.open(u));
+function capa(si){  // tapa la web mientras se ve un documento
+  $("exam").hidden=!si;document.body.style.overflow=si?"hidden":"";for(const q of ["aside","main"])document.querySelector(q).inert=si;if(!si)ponHoja(null,"");}
+async function verArchivo(titulo,ref){const l=await leerArchivos(ref);
+  $("barra").className="";$("barra").innerHTML=`<b class="info">${esc(titulo)}</b><div class="form">${l&&!nube?`<button class="btn" onclick="abrirAparte()">Abrir en otra pestaña</button>`:""}<button class="btn main" id="cierra" onclick="capa(false)">Cerrar</button></div>`;
+  capa(true);ponHoja(l,"No encuentro el archivo en este navegador. Recarga la página o vuelve a añadirlo.");$("cierra").focus();}
+const visor=(id,k)=>{const e=S.exams.find(e=>e.id===id);verArchivo((k==="sol"?"Solución: ":"Enunciado: ")+e.n,e[k]);};
+
+// Teoría
+async function addDocs(s,files){
+  const l=[...files],ok=l.filter(f=>f.type==="application/pdf"||f.type.startsWith("image/"));let n=0,fallo=null;
+  for(const f of ok){if(nube)aviso(`Subiendo ${n+1} de ${ok.length}…`);try{const ref=await guardarArchivos([f]);S.docs.push({id:uid(),n:f.name.replace(/\.[^.]+$/,""),s,tm:0,img:f.type!=="application/pdf",f:ref});n++;}catch(e){fallo=e;break;}}
+  render();aviso(fallo?porQue(fallo):ok.length<l.length?"Solo se pueden añadir PDF e imágenes.":n===1?"Archivo añadido":n+" archivos añadidos");
+}
+const verDoc=id=>{const d=S.docs.find(d=>d.id===id);verArchivo(d.n,d.f);};
+function delDoc(id){const d=S.docs.find(d=>d.id===id);preguntar(`Se borrará «${esc(d.n)}» de la web.`,"Borrar",()=>{tirarArchivos(d.f);if(minis[d.f.k]){URL.revokeObjectURL(minis[d.f.k]);delete minis[d.f.k];}S.docs=S.docs.filter(x=>x!==d);render();});}
+const minis={};
+function miniaturas(){document.querySelectorAll("[data-k]").forEach(async b=>{const k=b.dataset.k;if(nube){b.style.backgroundImage=`url("/_blob/${idsNube(k)[0]||""}")`;return;}if(!minis[k]){const l=await leerArchivos({k});if(!l){b.textContent="Imagen";return;}minis[k]=minis[k]||URL.createObjectURL(l[0]);}b.style.backgroundImage=`url("${minis[k]}")`;});}
+
+// Modo examen: se guarda la hora de inicio, así que recargar la página no para el reloj
+const examen=()=>S.exams.find(e=>e.id===S.curso.ex);
+const segEx=()=>{const c=S.curso;return Math.min(examen().min*60,Math.max(0,((c.pausa||Date.now())-c.ini-c.acum)/1000));};
+async function empezar(id){
+  const e=S.exams.find(e=>e.id===id),l=await leerArchivos(e.enu);
+  modal(esc(e.n),`<div class="g"><p>${dura(e.min*60)} · ${e.ej.length} ${e.ej.length===1?"ejercicio":"ejercicios"}. Prepara papel y bolígrafo.</p>${l?"":`<p class="note" style="margin:0">${e.enu?"No encuentro el enunciado en este navegador. Recarga la página o vuelve a adjuntarlo desde «Editar».":"Este examen no tiene enunciado adjunto: tenlo a mano en papel."}</p>`}
+    <label>Modo<select class="field" id="mo"><option value="1">Estricto: sin pausas</option><option value="0">Práctica: se puede pausar</option></select></label></div>`,"Empezar",()=>{
+    activarSonido();if(S.crono.on)cronoPausa();
+    S.curso={ex:id,strict:$("mo").value==="1",ini:Date.now(),acum:0,pausa:0,act:0,t:e.ej.map(()=>0),m:0,av:999};
+    save();document.documentElement.requestFullscreen?.().catch(()=>{});capa(true);ponHoja(l,"Resuelve el examen en papel. El tiempo está corriendo.");barra();});
+}
+async function reanudar(){if(!S.curso)return;capa(true);barra();const e=examen(),l=await leerArchivos(e.enu);if(S.curso)ponHoja(l,e.enu?"No encuentro el enunciado en este navegador. Recarga la página; el tiempo sigue contando.":"Resuelve el examen en papel. El tiempo está corriendo.");}
+function barra(){const c=S.curso,e=examen(),u=e.ej.length-1;
+  $("barra").innerHTML=`<div class="reloj" id="exT" role="timer"></div><div class="info"><b>${esc(e.ej[c.act].n)}</b> <span class="mut">(${c.act+1} de ${u+1}, ${coma(e.ej[c.act].p)} puntos)</span><br><span id="exI"></span></div>
+  <div class="form"><button class="btn" ${c.act?"":"disabled"} onclick="cambiarEj(-1)">← Anterior</button><button class="btn" ${c.act<u?"":"disabled"} onclick="cambiarEj(1)">Siguiente →</button>${c.strict?"":`<button class="btn" onclick="pausarEx()">${c.pausa?"Seguir":"Pausar"}</button>`}${e.enu&&!nube?`<button class="btn" onclick="abrirAparte()">Abrir en otra pestaña</button>`:""}<button class="btn main" onclick="pedirFin()">Terminar</button></div>`;tic();}
+function anotarEj(){const c=S.curso,s=segEx();c.t[c.act]+=Math.max(0,s-c.m);c.m=s;}
+function cambiarEj(d){anotarEj();S.curso.act+=d;save();barra();}
+function pausarEx(){const c=S.curso;if(c.pausa){c.acum+=Date.now()-c.pausa;c.pausa=0;}else c.pausa=Date.now();save();barra();}
+function pedirFin(){modal("¿Terminar el examen?","<p>Pasarás a la corrección y ya no podrás seguir con este intento.</p>","Terminar",()=>finEx(false),`<button class="btn" onclick="S.curso=null;save();cerrarEx();render()">Descartar intento</button>`);}
+function cerrarEx(){$("dlg").close();capa(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
+function finEx(auto){if(!S.curso)return;const e=examen(),hoy=iso(new Date());anotarEj();const c=S.curso;
+  const q={id:uid(),ex:e.id,n:e.n+(e.conv?" · "+e.conv:""),s:e.s,d:hoy,dur:e.min,used:segEx(),auto,ej:e.ej.map((j,i)=>({...j,t:c.t[i],g:null}))};
+  S.runs.push(q);S.curso=null;S.tasks.forEach(t=>{if(t.ex===e.id&&t.d===hoy)t.ok=true;});
+  cerrarEx();go("sim");corr=q.id;render();if(auto){pitido(3);aviso("Se acabó el tiempo. Deja de escribir.");}}
+
+// Corrección
+const notaDe=q=>q.ej.length&&q.ej.every(j=>j.g!=null)?10*q.ej.reduce((a,j)=>a+j.g,0)/(q.ej.reduce((a,j)=>a+j.p,0)||1):null;
+const textoNota=q=>{const n=notaDe(q),f=q.ej.filter(j=>j.g==null).length;return n==null?`Te ${f===1?"falta 1 ejercicio":`faltan ${f} ejercicios`} por corregir`:`Nota: ${coma(n)} sobre 10`;};
+function ponNota(id,i,el){const q=S.runs.find(q=>q.id===id),j=q.ej[i];j.g=el.value===""?null:Math.min(j.p,num(el.value));if(+el.value>j.p||+el.value<0)el.value=j.g;save();$("total").textContent=textoNota(q);}
+function fallo(id,i){const q=S.runs.find(q=>q.id===id),s=asig(q.s);
+  modal("Guardar en mis errores",`<div class="g"><label>Qué has fallado<input class="field" id="fq" value="${esc(q.n+": "+q.ej[i].n)}"></label><label>Cómo se hacía<textarea class="field" id="fa" rows="4"></textarea></label>${s&&s.temas.length?`<label>Tema<select class="field" id="ft"><option value="0">Ninguno</option>${opTemas(s.temas,0)}</select></label>`:""}</div>`,"Guardar",()=>{
+    const t=$("fq").value.trim();if(!t)return false;S.errors.push({id:uid(),q:t,a:$("fa").value.trim(),s:q.s,tm:$("ft")?+$("ft").value:0});save();aviso("Guardado en tus errores");});}
+
+// Cronómetro de estudio
+const segCr=()=>S.crono.acc+(S.crono.on?(Date.now()-S.crono.on)/1000:0);
+const textoCrono=()=>{const c=S.crono;return reloj(c.modo==="pomo"?Math.ceil((c.fase==="estudio"?c.e:c.d)*60-segCr()):segCr());};
+const textoMini=()=>(S.crono.on?"⏱ ":"⏸ ")+textoCrono()+(S.crono.modo==="pomo"&&S.crono.fase==="descanso"?" · descanso":asig(S.crono.s)?" · "+nombre(asig(S.crono.s)):"");
+function cronoPausa(t=Date.now()){const c=S.crono;c.acc+=Math.max(0,t-c.on)/1000;c.on=0;}
+function cronoPlay(){activarSonido();const c=S.crono;if(c.on)cronoPausa();else c.on=c.b=Date.now();render();}
+function anotarEstudio(seg){if(seg>=1)S.log.push({id:uid(),d:iso(new Date()),s:S.crono.s,sec:Math.round(seg)});}
+function cronoFin(){const c=S.crono;if(c.on)cronoPausa();if(c.fase==="estudio")anotarEstudio(c.acc);c.acc=0;c.fase="estudio";render();}
+
+// Late cada medio segundo y actualiza solo los números en pantalla
+function tic(){
+  const c=S.crono,ya=Date.now();
+  if(c.on){
+    // Más de 5 minutos sin latir = ordenador suspendido o web cerrada: ese rato no cuenta
+    if(ya-c.b>300000){cronoPausa(c.b);aviso("El cronómetro se ha pausado mientras la web estaba cerrada o en reposo.");view==="sim"?render():(save(),lateral());}
+    else{
+      if(ya-c.b>15000){c.b=ya;save();}
+      const lim=(c.fase==="estudio"?c.e:c.d)*60;
+      if(c.modo==="pomo"&&segCr()>=lim){const est=c.fase==="estudio";if(est)anotarEstudio(lim);c.acc=0;c.on=c.b=ya;c.fase=est?"descanso":"estudio";pitido(2);aviso(est?"Descansa un rato.":"Vuelta al estudio.");view==="sim"?render():(save(),lateral());}
+    }
+    $("mini").textContent=textoMini();if($("crT"))$("crT").textContent=textoCrono();
+  }
+  const x=S.curso;if(!x||!$("exT"))return;
+  const e=examen(),s=segEx(),queda=e.min*60-s;
+  if(queda<=0)return finEx(true);
+  const tot=e.ej.reduce((a,j)=>a+j.p,0)||1,toca=e.min*60*e.ej[x.act].p/tot,lleva=x.t[x.act]+s-x.m;
+  $("exT").textContent=reloj(Math.ceil(queda));$("barra").className=queda<=300?"poco":"";
+  $("exI").textContent=(x.pausa?"En pausa · ":"")+`Llevas ${reloj(lleva)} de ${reloj(toca)}`+(lleva>toca?" · te has pasado, plantéate cambiar":"");$("exI").className=lleva>toca?"pasado":"mut";
+  const u=AVISOS.find(u=>queda<=u*60);if(u&&u<e.min&&u<x.av){x.av=u;save();const m=Math.ceil(queda/60);aviso(m===1?"Queda 1 minuto":`Quedan ${m} minutos`);pitido(1);}
+}
+
+/* ============ 8. SINCRONIZACIÓN (solo en la página publicada) ============
+   Cada cosa es un documento aparte en tu zona privada: "subjects-123", "tasks-456"…
+   base = lo último que está guardado; vistos = lo último recibido tal cual */
+const LISTAS=["subjects","cards","errors","tasks","docs","exams","runs"],KEY_DISP="study-hub-dispositivo";
+const base=new Map(),vistos=new Map();let col=null,listo=false,subiendo=false,espera=0,llegada=null;
+const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(q=>[q,v[q]])):v);
+function docsDe(){const m=new Map([["config",canon({theme:S.theme,texts:S.texts})]]);
+  for(const k of LISTAS)for(const o of S[k])m.set(k+"-"+o.id,canon(o));
+  const dias={};for(const l of S.log)(dias[l.d]=dias[l.d]||[]).push(l);for(const d in dias)m.set("log-"+d,canon(dias[d]));return m;}
+function estado(t,mal){const e=$("estado");e.hidden=!nube;e.textContent=t;e.className=mal?"mal":"";}
+function guardarNube(){
+  if(!listo)return;
+  try{localStorage.setItem(KEY_DISP,JSON.stringify({crono:S.crono,curso:S.curso}));}catch(e){}   // cronómetro y examen en marcha: de cada dispositivo
+  clearTimeout(espera);espera=setTimeout(subir,500);
+}
+const cambios=()=>{const m=docsDe(),l=[];for(const [k,v] of m)if(base.get(k)!==v&&!(k==="config"&&!base.has(k)&&v===canon({theme:{},texts:{}})))l.push([k,v]);for(const k of base.keys())if(!m.has(k))l.push([k,null]);return l;};
+async function subir(){
+  if(!listo||subiendo)return;clearTimeout(espera);let l=cambios();if(!l.length)return estado("Todo guardado");
+  subiendo=true;estado("Guardando…");let error=null;
+  while(l.length&&!error){
+    await Promise.all([0,1,2,3].map(async()=>{while(l.length&&!error){const [k,v]=l.shift();
+      try{if(v===null){await col.doc(k).delete();base.delete(k);vistos.delete(k);}else{await col.doc(k).set({v});base.set(k,v);vistos.set(k,v);}}catch(e){error=e||{};}}}));
+    if(!error)l=cambios();
+  }
+  subiendo=false;
+  if(!error)return estado("Todo guardado");
+  if(error.code==="quota_exceeded"||error.code==="invalid_argument")return estado("No se ha podido guardar el último cambio. Exporta una copia.",true);
+  estado("Sin guardar todavía: reintentando…",true);espera=setTimeout(subir,4000);
+}
+// Aplica lo que llega de otro dispositivo sin tocar lo que estés cambiando aquí
+function recibir(snap){
+  const m=new Map(snap.docs.map(d=>[d.id,str((d.data()||{}).v)])),sucios=new Set(cambios().map(c=>c[0])),nuevos=[];
+  for(const k of new Set([...m.keys(),...vistos.keys()])){const v=m.get(k);if(v===vistos.get(k))continue;
+    v===undefined?vistos.delete(k):vistos.set(k,v);
+    if(!sucios.has(k)||!listo)nuevos.push(k);           // aquí no había cambios: manda lo recibido
+    else v===undefined?base.delete(k):base.set(k,v);}               // aquí sí: se conserva lo de aquí y se subirá
+  if(!nuevos.length)return false;
+  const x={subjects:[]};
+  for(const k of nuevos){const v=m.get(k);let o=null;try{o=v===undefined?null:JSON.parse(v);}catch(e){}
+    if(k==="config"){if(o)Object.assign(x,{theme:o.theme,texts:o.texts});continue;}
+    const i=k.indexOf("-"),t=k.slice(0,i),id=k.slice(i+1);
+    if(t==="log"){S.log=S.log.filter(l=>l.d!==id);if(o)x.log=[...(x.log||[]),...arr(o)];}
+    else if(LISTAS.includes(t)){S[t]=S[t].filter(q=>q.id!==+id);if(o)(x[t]=x[t]||[]).push(o);}}
+  const y=normalizar(x,true);
+  for(const k of [...LISTAS,"log"])if(y[k].length)S[k]=[...S[k],...y[k]].sort((a,b)=>a.id-b.id);
+  if(nuevos.includes("config")){S.theme=y.theme;S.texts=y.texts;}
+  const d=docsDe();for(const k of nuevos)d.has(k)&&m.has(k)?base.set(k,d.get(k)):base.delete(k);
+  if(typeof view==="number"&&!asig(view))view="panel";
+  if(S.curso&&!examen()){S.curso=null;cerrarEx();}
+  return true;
+}
+// Con una ventana abierta, o si acabas de teclear, lo recibido espera un momento
+let tecla=0;addEventListener("input",()=>tecla=Date.now(),true);
+const ocupado=()=>$("dlg").open||Date.now()-tecla<3000;
+// Vuelve a pintar conservando lo que haya a medio escribir y la posición del cursor
+function repintar(){
+  const a=document.activeElement,id=a&&a.id,pos=a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&a.type!=="checkbox"&&a.type!=="number"?a.selectionStart:null;
+  const medio=[...document.querySelectorAll("#main input[id]:not([oninput]):not([onchange])")].filter(i=>i.value&&i.type!=="file").map(i=>[i.id,i.value]);
+  render();for(const [i,v] of medio)if($(i))$(i).value=v;
+  if(pos!=null&&$(id))try{$(id).setSelectionRange(pos,pos);}catch(e){}
+}
+function atender(){if(!llegada||subiendo||(listo&&ocupado()))return;const s=llegada;llegada=null;
+  const cambio=recibir(s);
+  if(!listo){listo=true;bloquear(false);try{const d=JSON.parse(localStorage.getItem(KEY_DISP));if(d){const z=normalizar({subjects:[],exams:S.exams,crono:d.crono,curso:d.curso},true);S.crono=z.crono;S.curso=z.curso;}}catch(e){}
+    if(!S.subjects.length&&view==="panel")aviso("Página lista. Importa tu copia o añade una asignatura.");render();reanudar();estado("Todo guardado");}
+  else if(cambio)repintar();
+  if(cambios().length)guardarNube();}
+function bloquear(si){for(const q of ["aside","main"])document.querySelector(q).inert=si;}
+async function conectar(){
+  bloquear(true);estado("Cargando tus datos…");$("main").innerHTML='<div class="note">Cargando tus datos…</div>';
+  const falla=t=>{estado(t,true);if(!listo)$("main").innerHTML=`<div class="note">${t}</div>`;};
+  const lento=setTimeout(()=>falla("Está tardando en conectar. Comprueba tu conexión; se cargará en cuanto se pueda."),10000);
+  const [db,user]=await Promise.all([window.claude.use("db"),window.claude.use("user")]),id=user&&await user.id();
+  if(!db||!id){clearTimeout(lento);return falla("Para ver tus datos, abre esta página con tu sesión de Claude iniciada.");}
+  col=db.collection("data/users/"+id);
+  col.onSnapshot(s=>{if(s.metadata.fromCache||s.metadata.hasPendingWrites)return;clearTimeout(lento);llegada=s;atender();},
+    e=>{clearTimeout(lento);listo=false;bloquear(true);falla("Se ha perdido la conexión con tus datos. Recarga la página.");});
+}
+addEventListener("visibilitychange",()=>{if(document.hidden&&nube)subir();});
+
+if(nube){pintarTema();lateral();conectar();setInterval(atender,1000);}else{render();reanudar();}
+tic();setInterval(tic,500);
+if(!nube)[50,300,1000,3000].forEach(ms=>setTimeout(reintentar,ms));
+</script>
+</body>
+</html>
